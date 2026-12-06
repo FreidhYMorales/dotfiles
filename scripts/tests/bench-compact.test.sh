@@ -97,8 +97,18 @@ test_live_helper_passwordless() {
         "$(kb=$(gpu_reclaim_kb); ((${kb:-0} < 1048576)) && echo yes || echo "no (${kb:-?} kB)")"
 }
 
+test_live_rule_scoped() {
+    # The rule opens nothing else: the helper with an argument, or any other
+    # command, still needs a password. -k ignores a cached sudo login, so a
+    # recent fingerprint cannot make these pass.
+    assert_eq "the helper with an argument needs a password" "refused" \
+        "$(sudo -k -n /usr/local/bin/bench-compact-memory x >/dev/null 2>&1 && echo allowed || echo refused)"
+    assert_eq "another command needs a password" "refused" \
+        "$(sudo -k -n true >/dev/null 2>&1 && echo allowed || echo refused)"
+}
+
 all_tests=(test_helper_refuses_arguments test_helper_fails_when_a_write_fails test_sudoers_rule_scoped
-    test_bootstrap_step_installs_atomically test_live_helper_passwordless)
+    test_bootstrap_step_installs_atomically test_live_helper_passwordless test_live_rule_scoped)
 for t in "${@:-${all_tests[@]}}"; do
     echo "$t"
     "$t"
