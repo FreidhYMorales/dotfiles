@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# Root helper for the local-models benchmark (local-models-npu idea 03):
+# installed as /usr/local/bin/bench-compact-memory and allowed with no
+# arguments by /etc/sudoers.d/bench-compact-memory.
+set -euo pipefail
+
+if (($# > 0)); then
+    echo "usage: bench-compact-memory (takes no arguments)" >&2
+    exit 2
+fi
