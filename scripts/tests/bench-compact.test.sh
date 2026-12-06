@@ -30,7 +30,17 @@ test_helper_refuses_arguments() {
     assert_eq "no write attempted" "no" "$(grep -q 'Permission denied' <<<"$err" && echo yes || echo no)"
 }
 
-all_tests=(test_helper_refuses_arguments)
+test_helper_fails_when_a_write_fails() {
+    # With no arguments the helper writes drop_caches first; as a user that
+    # write is refused, and the helper must fail instead of reporting success.
+    local err code
+    err=$(bash "$HELPER" 2>&1 >/dev/null)
+    code=$?
+    assert_eq "a refused write fails the helper" "yes" "$([[ $code -ne 0 ]] && echo yes || echo "no (exit $code)")"
+    assert_eq "it failed on drop_caches" "yes" "$(grep -q 'drop_caches' <<<"$err" && echo yes || echo no)"
+}
+
+all_tests=(test_helper_refuses_arguments test_helper_fails_when_a_write_fails)
 for t in "${@:-${all_tests[@]}}"; do
     echo "$t"
     "$t"
