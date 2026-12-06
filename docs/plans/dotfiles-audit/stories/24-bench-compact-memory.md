@@ -39,3 +39,4 @@ Risk: item 2 (a password-less root path through sudoers), item 5 (system install
 
 - L1 request: "si, arranca con /flow:story 24"
 - Approved: "si, apruebo la story" (2026-12-06).
+- Test list approved: "si, apruebo la lista, arranca con el 1" (new file scripts/tests/bench-compact.test.sh; the repo rule holds `@USER@`, bootstrap fills in the installing user).

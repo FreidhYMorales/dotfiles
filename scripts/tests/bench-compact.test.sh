@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+# Tests for the root helper that compacts memory for the local-models
+# benchmark (story 24): the helper, its sudoers rule and the bootstrap step.
+# The live_* tests check this machine's installed copy; nothing here needs
+# root (the helper is run as the user, where its writes fail on purpose).
+# Usage: scripts/tests/bench-compact.test.sh [test_name ...]   (no args = all tests)
+set -uo pipefail
+
+ROOT="$(git rev-parse --show-toplevel)"
+SYSTEM="${SYSTEM_DIR:-$ROOT/system}" # override to point at a copy
+HELPER="$SYSTEM/bin/bench-compact-memory"
+failures=0
+
+assert_eq() { # name expected actual
+    if [[ "$2" == "$3" ]]; then
+        printf '  ok   %s\n' "$1"
+    else
+        printf '  FAIL %s\n       expected: %s\n       actual:   %s\n' "$1" "$2" "$3"
+        failures=$((failures + 1))
+    fi
+}
+
+test_helper_refuses_arguments() {
+    # The sudoers rule allows no arguments; the helper refuses them too, before
+    # it touches anything (no write attempt, so no permission error as a user).
+    local err code
+    err=$(bash "$HELPER" --anything 2>&1 >/dev/null)
+    code=$?
+    assert_eq "an argument exits 2" "2" "$code"
+    assert_eq "no write attempted" "no" "$(grep -q 'Permission denied' <<<"$err" && echo yes || echo no)"
+}
+
+all_tests=(test_helper_refuses_arguments)
+for t in "${@:-${all_tests[@]}}"; do
+    echo "$t"
+    "$t"
+done
+((failures == 0)) && echo "all passed" || { echo "$failures failed"; exit 1; }
