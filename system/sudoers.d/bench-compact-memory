@@ -1,0 +1,5 @@
+# Lets the local-models benchmark compact memory before each engine without a
+# password: only system/bin/bench-compact-memory, as root, with no arguments.
+# Bootstrap replaces @USER@ with the installing user and checks the file with
+# visudo before it goes into /etc/sudoers.d (mode 0440).
+@USER@ ALL=(root) NOPASSWD: /usr/local/bin/bench-compact-memory ""

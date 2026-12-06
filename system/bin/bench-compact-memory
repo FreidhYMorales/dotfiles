@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# Root helper for the local-models benchmark (local-models-npu idea 03):
+# installed as /usr/local/bin/bench-compact-memory and allowed with no
+# arguments by /etc/sudoers.d/bench-compact-memory.
+set -euo pipefail
+
+if (($# > 0)); then
+    echo "usage: bench-compact-memory (takes no arguments)" >&2
+    exit 2
+fi
+
+# Empties the page cache and, through the shrinkers, the GPU (TTM) page pool,
+# then compacts free memory into large blocks: a model loaded right after
+# gets contiguous pages (idea 09's spike: 5.9 -> 16.7 tok/s on the same engine).
+echo 3 >/proc/sys/vm/drop_caches
+echo 1 >/proc/sys/vm/compact_memory
