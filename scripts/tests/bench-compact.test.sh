@@ -107,8 +107,24 @@ test_live_rule_scoped() {
         "$(sudo -k -n true >/dev/null 2>&1 && echo allowed || echo refused)"
 }
 
+test_helper_drops_all_caches_then_compacts() {
+    # As a user the writes fail, so pin them in the file: drop every cache
+    # (3: page cache and slab, which empties the GPU page pool through its
+    # shrinker) and then compact, in that order, and nothing else under /proc.
+    assert_eq "drop_caches=3 then compact_memory=1" \
+        "echo 3 >/proc/sys/vm/drop_caches|echo 1 >/proc/sys/vm/compact_memory" \
+        "$(grep -vE '^\s*#' "$HELPER" | grep -E '/proc/' | sed 's/^\s*//' | paste -sd'|')"
+}
+
+test_live_installed_matches_repo() {
+    # The live tests run the installed copy; it must be the repo's helper.
+    assert_eq "installed helper is the repo's" "same" \
+        "$(cmp -s "$HELPER" /usr/local/bin/bench-compact-memory && echo same || echo differs)"
+}
+
 all_tests=(test_helper_refuses_arguments test_helper_fails_when_a_write_fails test_sudoers_rule_scoped
-    test_bootstrap_step_installs_atomically test_live_helper_passwordless test_live_rule_scoped)
+    test_bootstrap_step_installs_atomically test_live_helper_passwordless test_live_rule_scoped
+    test_helper_drops_all_caches_then_compacts test_live_installed_matches_repo)
 for t in "${@:-${all_tests[@]}}"; do
     echo "$t"
     "$t"
