@@ -358,7 +358,11 @@ test_silent_theme_and_sync_helper_gone() {
     done
     assert_eq "silent theme and sync helper are not in the repo" "" "$left"
     assert_eq "bootstrap installs no sddm-theme-sync helper" no "$(runs 'sddm-theme-sync')"
-    assert_eq "bootstrap writes no sudoers entry" no "$(runs '/etc/sudoers\.d')"
+    # The only sudoers entry bootstrap may write is the benchmark memory helper's
+    # (story 24); the sddm sync helper's entry must not come back.
+    assert_eq "bootstrap writes no sudoers entry but the bench helper's" "bench-compact-memory" \
+        "$(bootstrap_lines | grep -v '^\s*#' | grep -oE '/etc/sudoers\.d/?[A-Za-z0-9._-]*' |
+            sed 's|.*/||; s/\.bootstrap-new$//' | sort -u | tr '\n' ' ' | sed 's/ $//')"
     assert_eq "bootstrap installs no silent theme" no "$(runs 'themes/silent')"
 }
 
