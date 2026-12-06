@@ -41,3 +41,4 @@ Risk: item 2 (a password-less root path through sudoers), item 5 (system install
 - Approved: "si, apruebo la story" (2026-12-06).
 - Test list approved: "si, apruebo la lista, arranca con el 1" (new file scripts/tests/bench-compact.test.sh; the repo rule holds `@USER@`, bootstrap fills in the installing user).
 - Test 5 green with no repo change: the owner ran the bootstrap step once on this machine (`/usr/local/bin/bench-compact-memory` root 0755; `sudo -l` lists `(root) NOPASSWD: /usr/local/bin/bench-compact-memory ""`). After a run: `GPUReclaim` 7.6 GB → under 1 GB, Normal-zone free order-10 blocks 6168.
+- Test 6 `test_live_rule_scoped` is a characterization test (a76c6f8): it passed on first run, because the scope comes from the rule committed in dbb70bd and installed above; no code change. Output: "ok   the helper with an argument needs a password", "ok   another command needs a password". Uses `sudo -k -n` so a cached fingerprint login cannot make it pass.
