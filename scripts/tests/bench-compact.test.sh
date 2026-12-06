@@ -84,8 +84,21 @@ STEP
     assert_eq "the step stages, validates, then moves" "$want" "$(bench_step)"
 }
 
+gpu_reclaim_kb() { awk '/^GPUReclaim:/ {print $2}' /proc/meminfo; }
+
+test_live_helper_passwordless() {
+    # Installed on this machine: the benchmark runs it with sudo -n (never a
+    # prompt) and afterwards the GPU page pool is empty (under 1 GB).
+    local out code
+    out=$(sudo -n /usr/local/bin/bench-compact-memory 2>&1)
+    code=$?
+    assert_eq "sudo -n runs the helper without a password" "0" "$code${out:+ ($out)}"
+    assert_eq "GPU page pool under 1 GB afterwards" "yes" \
+        "$(kb=$(gpu_reclaim_kb); ((${kb:-0} < 1048576)) && echo yes || echo "no (${kb:-?} kB)")"
+}
+
 all_tests=(test_helper_refuses_arguments test_helper_fails_when_a_write_fails test_sudoers_rule_scoped
-    test_bootstrap_step_installs_atomically)
+    test_bootstrap_step_installs_atomically test_live_helper_passwordless)
 for t in "${@:-${all_tests[@]}}"; do
     echo "$t"
     "$t"
