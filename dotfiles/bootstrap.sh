@@ -593,6 +593,22 @@ sudo cp "$REPO_ROOT"/system/systemd/ollama.service.d/*.conf /etc/systemd/system/
 sudo systemctl daemon-reload
 sudo systemctl enable ollama
 
+step "AI tools: benchmark memory helper (local-models-npu)"
+# The local-models benchmark starts each engine on compacted memory: a model
+# loaded on fragmented memory runs up to 3x slower on the Arc iGPU. Root
+# helper plus a NOPASSWD rule for that one path with no arguments; the rule
+# only goes into /etc/sudoers.d after visudo accepts it.
+sudo install -Dm755 "$REPO_ROOT/system/bin/bench-compact-memory" /usr/local/bin/bench-compact-memory.bootstrap-new
+sudo mv -f /usr/local/bin/bench-compact-memory.bootstrap-new /usr/local/bin/bench-compact-memory
+sed "s/@USER@/$USER/" "$REPO_ROOT/system/sudoers.d/bench-compact-memory" |
+    sudo install -Dm440 /dev/stdin /etc/sudoers.d/bench-compact-memory.bootstrap-new
+if sudo visudo -cf /etc/sudoers.d/bench-compact-memory.bootstrap-new; then
+    sudo mv -f /etc/sudoers.d/bench-compact-memory.bootstrap-new /etc/sudoers.d/bench-compact-memory
+else
+    sudo rm -f /etc/sudoers.d/bench-compact-memory.bootstrap-new
+    echo "  ⚠ bench-compact-memory sudoers rule did not parse; not installed"
+fi
+
 step "AI tools: herdr (terminal workspace manager for coding agents)"
 yay -S --needed --noconfirm herdr-bin
 
