@@ -40,7 +40,22 @@ test_helper_fails_when_a_write_fails() {
     assert_eq "it failed on drop_caches" "yes" "$(grep -q 'drop_caches' <<<"$err" && echo yes || echo no)"
 }
 
-all_tests=(test_helper_refuses_arguments test_helper_fails_when_a_write_fails)
+RULE="$SYSTEM/sudoers.d/bench-compact-memory"
+
+test_sudoers_rule_scoped() {
+    # Bootstrap fills in the installing user for @USER@. The rendered rule must
+    # parse, and allow exactly the helper's path with no arguments, as root.
+    local rendered
+    rendered=$(mktemp)
+    sed 's/@USER@/someone/' "$RULE" >"$rendered" 2>/dev/null
+    assert_eq "the rendered rule parses" "yes" "$(visudo -cf "$rendered" >/dev/null 2>&1 && echo yes || echo no)"
+    assert_eq "the only rule is the helper with no arguments" \
+        'someone ALL=(root) NOPASSWD: /usr/local/bin/bench-compact-memory ""' \
+        "$(grep -vE '^\s*(#|$)' "$rendered")"
+    rm -f "$rendered"
+}
+
+all_tests=(test_helper_refuses_arguments test_helper_fails_when_a_write_fails test_sudoers_rule_scoped)
 for t in "${@:-${all_tests[@]}}"; do
     echo "$t"
     "$t"
