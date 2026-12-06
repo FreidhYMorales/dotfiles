@@ -1,0 +1,41 @@
+# Story 24: Root helper that compacts memory for the local-models benchmark
+
+## Story
+
+24. As the owner, I want a fixed root helper `/usr/local/bin/bench-compact-memory` (no arguments: drop caches and compact memory) and a `NOPASSWD` sudoers rule for that path only, both installed by `bootstrap.sh` from `system/`, so that the local-models benchmark can start each engine on compacted memory without asking for my password (local-models-npu idea 03, backlog #41).
+
+## Acceptance criteria
+
+- [ ] Given an installed system, when I run `sudo -n /usr/local/bin/bench-compact-memory` with no arguments, then it runs without a password, empties the page cache and the GPU page pool and compacts memory (free 4 MB blocks go up, `GPUReclaim` near zero).
+- [ ] Given the same rule, when I run the helper with any argument or run any other command with `sudo -n`, then sudo still refuses without a password.
+- [ ] Given a bootstrap run (fresh or re-run), when it reaches this step, then the helper and the rule are installed root-owned, and a rule that fails `visudo -c` is never put in `/etc/sudoers.d` (sudo keeps working).
+
+## Plan
+
+- Add the helper and the sudoers rule under `system/`; the rule allows only the helper's path with an empty argument list, for the installing user.
+- A bootstrap step installs both atomically (stage, validate the rule with `visudo -c`, then move), as the other `system/` steps do; re-runs leave the same result.
+- Pin the step and the files with bash tests in `scripts/tests/` (read the step, validate the rule file), plus live checks on this machine for criteria 1 and 2.
+- Install it on this machine once and run the live checks.
+
+## Out of scope
+
+- The benchmark side: calling the helper, reading `/proc/buddyinfo`, refusing a fragmented start (local-models-npu backlog #41).
+- Kernel tuning (`ttm.page_pool_size`, `vm.compaction_proactiveness`).
+- Any other password-less sudo command, or changes to `system/pam.d/sudo`.
+
+## Suggestions (your call)
+
+- Signal: the other `system/` steps install with `install -Dm644 … .bootstrap-new` then `mv -f` (`dotfiles/bootstrap.sh:401-415, 454-455`); the sudoers rule needs mode 0440 and a `visudo -cf` check before the move, because a broken file in `/etc/sudoers.d` breaks every `sudo`.
+- Assumption: the helper is `drop_caches=3` then `compact_memory=1` (the commands measured in idea 09's spike: `GPUReclaim` 13.7 GB → 98 MB, free 4 MB blocks 207 → 6323); it takes no input and refuses arguments.
+- Assumption: the rule names the user who runs bootstrap (`deadlock` here), not a group, and uses `""` so no arguments are allowed; file `/etc/sudoers.d/bench-compact-memory`.
+- Assumption: the helper prints nothing on success, so the benchmark can call it quietly; it exits non-zero if a write fails.
+
+## Size
+
+normal
+Risk: item 2 (a password-less root path through sudoers), item 5 (system install through `bootstrap.sh`), item 6 (criteria 1 and 2 need a live check on this machine)
+
+## Log
+
+- L1 request: "si, arranca con /flow:story 24"
+- Approved: "si, apruebo la story" (2026-12-06).
