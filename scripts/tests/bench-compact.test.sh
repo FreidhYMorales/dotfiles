@@ -55,7 +55,37 @@ test_sudoers_rule_scoped() {
     rm -f "$rendered"
 }
 
-all_tests=(test_helper_refuses_arguments test_helper_fails_when_a_write_fails test_sudoers_rule_scoped)
+BOOTSTRAP="${BOOTSTRAP:-$ROOT/dotfiles/bootstrap.sh}"
+
+bench_step() { # -> the benchmark memory helper step of bootstrap.sh, whitespace trimmed
+    awk '/^step "AI tools: benchmark memory helper/ {on = 1; next} on && /^step / {exit} on' "$BOOTSTRAP" |
+        grep -vE '^\s*(#|$)' | sed 's/^\s*//'
+}
+
+test_bootstrap_step_installs_atomically() {
+    # Both files are staged next to their target, then moved in one step. The
+    # rule is staged in /etc/sudoers.d (sudo skips names with a dot), checked
+    # with visudo, and only moved when it parses: a broken rule there would
+    # break every sudo. Root owns both (sudo install).
+    local want
+    want=$(cat <<'STEP'
+sudo install -Dm755 "$REPO_ROOT/system/bin/bench-compact-memory" /usr/local/bin/bench-compact-memory.bootstrap-new
+sudo mv -f /usr/local/bin/bench-compact-memory.bootstrap-new /usr/local/bin/bench-compact-memory
+sed "s/@USER@/$USER/" "$REPO_ROOT/system/sudoers.d/bench-compact-memory" |
+sudo install -Dm440 /dev/stdin /etc/sudoers.d/bench-compact-memory.bootstrap-new
+if sudo visudo -cf /etc/sudoers.d/bench-compact-memory.bootstrap-new; then
+sudo mv -f /etc/sudoers.d/bench-compact-memory.bootstrap-new /etc/sudoers.d/bench-compact-memory
+else
+sudo rm -f /etc/sudoers.d/bench-compact-memory.bootstrap-new
+echo "  ⚠ bench-compact-memory sudoers rule did not parse; not installed"
+fi
+STEP
+)
+    assert_eq "the step stages, validates, then moves" "$want" "$(bench_step)"
+}
+
+all_tests=(test_helper_refuses_arguments test_helper_fails_when_a_write_fails test_sudoers_rule_scoped
+    test_bootstrap_step_installs_atomically)
 for t in "${@:-${all_tests[@]}}"; do
     echo "$t"
     "$t"
