@@ -195,6 +195,7 @@ keybind(mainMod .. " + SHIFT + W", exec("kitty --class impala -e impala"), descr
 keybind(mainMod .. " + L", exec(qsIpc .. " lock lock"), descrip("Lock Screen"))
 keybind(mainMod .. " + ALT + W", exec(qsIpc .. " quickWallpaper toggle"), descrip("Toggle Wallpaper Picker"))
 keybind(mainMod .. " + SPACE", exec(qsIpc .. " launcher toggle"), descrip("Toggle Launcher"))
+keybind(mainMod .. " + I", exec(qsIpc .. " launcher assistant"), descrip("Toggle Assistant"))
 keybind(mainMod .. " + D", exec(qsIpc .. " controlcenter open"), descrip("Open Control Center"))
 keybind(mainMod .. " + N", exec(qsIpc .. " controlcenter notifications"), descrip("Open Notifications"))
 keybind(mainMod .. " + ALT + C", exec(qsIpc .. " expanded toggle"), descrip("Toggle Expanded Notch"))
