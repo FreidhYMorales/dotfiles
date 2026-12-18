@@ -199,7 +199,7 @@ sudo pacman -Fy
 sudo systemctl enable pacman-filesdb-refresh.timer
 
 step "CLI tools: AUR"
-yay -S --needed --noconfirm gping
+yay -S --needed --noconfirm gping gtypist
 
 # ── 7. Neovim ─────────────────────────────────────────────────────────────────
 step "Neovim & runtimes"
