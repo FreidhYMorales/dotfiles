@@ -10,3 +10,7 @@
 	path = ia/local-models-npu
 	url = https://github.com/FreidhYMorales/local-models-npu.git
 	branch = main
+[submodule "ia/npu-assistant"]
+	path = ia/npu-assistant
+	url = https://github.com/FreidhYMorales/npu-assistant.git
+	branch = main
