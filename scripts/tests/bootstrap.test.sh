@@ -851,6 +851,16 @@ test_npu_assistant_comes_back() {
         "$([[ -n $sync_line && $sync_line -gt ${uv_line:-999999} && $sync_line -gt ${driver_line:-999999} && ${provision_line:-0} -gt $sync_line ]] && echo yes || echo "no (uv ${uv_line:-none}, driver ${driver_line:-none}, sync ${sync_line:-none}, provision ${provision_line:-none})")"
 }
 
+test_npu_assistant_rerun_keeps_the_checkout() {
+    # A rerun must not move an existing ia/npu-assistant checkout (on the
+    # owner's machine it is the development repo, ahead of the pinned commit).
+    local update_line guard
+    update_line=$(rg -n 'submodule update --init -- ia/npu-assistant$' "$BOOTSTRAP" | head -1 | cut -d: -f1)
+    guard=$(sed -n "$((${update_line:-1} - 1))p" "$BOOTSTRAP")
+    assert_eq "the npu-assistant checkout is only initialized when missing" \
+        '[[ -f "$REPO_ROOT/ia/npu-assistant/pyproject.toml" ]] ||' "$guard"
+}
+
 tests=("$@")
 if [[ ${#tests[@]} -eq 0 ]]; then
     mapfile -t tests < <(declare -F | awk '$3 ~ /^test_/ {print $3}')
