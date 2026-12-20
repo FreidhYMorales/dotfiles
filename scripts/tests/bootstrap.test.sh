@@ -872,6 +872,21 @@ test_ollama_serves_with_the_bench_settings() {
         "$(runs 'cp "\$REPO_ROOT"/system/systemd/ollama.service.d/\*\.conf /etc/systemd/system/ollama.service.d$')"
 }
 
+test_qwen_comes_back_on_the_system_ollama() {
+    # npu-assistant story 30: a reinstall imports qwen3.6 into the system
+    # Ollama, and a failed import never aborts the bootstrap.
+    assert_eq "the Ollama step starts the server, which ollama create needs" yes \
+        "$(runs '^sudo systemctl enable --now ollama$')"
+    assert_eq "a failed qwen3.6 provisioning does not abort the bootstrap" yes \
+        "$(runs 'npu-assistant provision-qwen \|\| echo')"
+    local ollama_line link_line qwen_line
+    ollama_line=$(rg -n 'systemctl enable --now ollama$' "$BOOTSTRAP" | head -1 | cut -d: -f1)
+    link_line=$(rg -n -F '.venv/bin/npu-assistant "$HOME/.local/bin/npu-assistant"' "$BOOTSTRAP" | head -1 | cut -d: -f1)
+    qwen_line=$(rg -n -F 'npu-assistant provision-qwen ||' "$BOOTSTRAP" | head -1 | cut -d: -f1)
+    assert_eq "qwen3.6 is provisioned after Ollama runs and the command is linked" yes \
+        "$([[ -n $qwen_line && $qwen_line -gt ${ollama_line:-999999} && $qwen_line -gt ${link_line:-999999} ]] && echo yes || echo "no (ollama ${ollama_line:-none}, link ${link_line:-none}, qwen ${qwen_line:-none})")"
+}
+
 tests=("$@")
 if [[ ${#tests[@]} -eq 0 ]]; then
     mapfile -t tests < <(declare -F | awk '$3 ~ /^test_/ {print $3}')
