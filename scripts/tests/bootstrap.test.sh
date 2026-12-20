@@ -861,6 +861,17 @@ test_npu_assistant_rerun_keeps_the_checkout() {
         '[[ -f "$REPO_ROOT/ia/npu-assistant/pyproject.toml" ]] ||' "$guard"
 }
 
+test_ollama_serves_with_the_bench_settings() {
+    # npu-assistant story 30: the system Ollama runs qwen3.6 as the bench
+    # measured it. The Ollama step copies every drop-in of the repo folder.
+    local conf="$ROOT/system/systemd/ollama.service.d/bench.conf"
+    assert_eq "the bench drop-in sets context, one slot, flash attention and a q8_0 KV cache" \
+        $'[Service]\nEnvironment="OLLAMA_CONTEXT_LENGTH=32768"\nEnvironment="OLLAMA_NUM_PARALLEL=1"\nEnvironment="OLLAMA_FLASH_ATTENTION=1"\nEnvironment="OLLAMA_KV_CACHE_TYPE=q8_0"' \
+        "$(rg -v '^#' "$conf" 2>/dev/null)"
+    assert_eq "the Ollama step installs the repo's drop-ins" yes \
+        "$(runs 'cp "\$REPO_ROOT"/system/systemd/ollama.service.d/\*\.conf /etc/systemd/system/ollama.service.d$')"
+}
+
 tests=("$@")
 if [[ ${#tests[@]} -eq 0 ]]; then
     mapfile -t tests < <(declare -F | awk '$3 ~ /^test_/ {print $3}')
