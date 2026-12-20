@@ -813,6 +813,54 @@ test_ai_dotfiles_submodule_before_deploy() {
         "$([[ -n $init_line && -n $deploy_line && $init_line -lt $deploy_line ]] && echo yes || echo "no (init ${init_line:-none}, deploy ${deploy_line:-none})")"
 }
 
+test_npu_driver_from_extra() {
+    # npu-assistant story 03: the NPU runs on extra's driver and compiler; the
+    # AUR repackage trails upstream and its old versions never ran this NPU.
+    assert_eq "bootstrap installs intel-npu-driver from extra" yes "$(installs intel-npu-driver)"
+    assert_eq "bootstrap installs intel-npu-compiler from extra" yes "$(installs intel-npu-compiler)"
+    assert_eq "bootstrap does not install intel-npu-driver-bin" no "$(installs intel-npu-driver-bin)"
+    assert_eq "bootstrap installs the NPU driver with pacman, not yay" no \
+        "$(runs 'yay -S .*intel-npu-driver')"
+}
+
+test_npu_assistant_comes_back() {
+    # npu-assistant story 03: a reinstall brings the assistant back with no
+    # manual step, and a failed model download never aborts the bootstrap.
+    local a='"\$REPO_ROOT/ia/npu-assistant"'
+    assert_eq "bootstrap checks out the npu-assistant submodule" yes \
+        "$(runs "submodule update --init -- ia/npu-assistant$")"
+    assert_eq "bootstrap builds the assistant's environment from its lock, without dev tools" yes \
+        "$(runs "uv sync --project $a --frozen --no-dev")"
+    assert_eq "bootstrap links ~/.local/bin/npu-assistant to that environment" yes \
+        "$(runs "ln -sfn $a/.venv/bin/npu-assistant \"\\\$HOME/.local/bin/npu-assistant\"")"
+    assert_eq "a failed provisioning does not abort the bootstrap" yes \
+        "$(runs 'npu-assistant provision \|\|')"
+    assert_eq "bootstrap links the user unit" yes \
+        "$(runs "ln -sfn $a/systemd/npu-assistant.service \"\\\$HOME/.config/systemd/user/npu-assistant.service\"")"
+    assert_eq "bootstrap enables the unit" yes "$(runs '^systemctl --user enable npu-assistant\.service$')"
+    assert_eq "bootstrap never starts or restarts the assistant" no \
+        "$(runs 'systemctl --user (start|restart|enable --now) npu-assistant')"
+    assert_eq "bootstrap never touches the assistant's settings or history" no \
+        "$(runs 'npu-assistant/(settings\.toml|history\.db)')"
+    local uv_line sync_line driver_line provision_line
+    uv_line=$(rg -n 'yay -S --needed --noconfirm uv$' "$BOOTSTRAP" | head -1 | cut -d: -f1)
+    driver_line=$(rg -n 'intel-npu-driver intel-npu-compiler' "$BOOTSTRAP" | head -1 | cut -d: -f1)
+    sync_line=$(rg -n -F 'uv sync --project' "$BOOTSTRAP" | head -1 | cut -d: -f1)
+    provision_line=$(rg -n -F 'npu-assistant provision ||' "$BOOTSTRAP" | head -1 | cut -d: -f1)
+    assert_eq "the assistant is set up after uv and the NPU driver are installed" yes \
+        "$([[ -n $sync_line && $sync_line -gt ${uv_line:-999999} && $sync_line -gt ${driver_line:-999999} && ${provision_line:-0} -gt $sync_line ]] && echo yes || echo "no (uv ${uv_line:-none}, driver ${driver_line:-none}, sync ${sync_line:-none}, provision ${provision_line:-none})")"
+}
+
+test_npu_assistant_rerun_keeps_the_checkout() {
+    # A rerun must not move an existing ia/npu-assistant checkout (on the
+    # owner's machine it is the development repo, ahead of the pinned commit).
+    local update_line guard
+    update_line=$(rg -n 'submodule update --init -- ia/npu-assistant$' "$BOOTSTRAP" | head -1 | cut -d: -f1)
+    guard=$(sed -n "$((${update_line:-1} - 1))p" "$BOOTSTRAP")
+    assert_eq "the npu-assistant checkout is only initialized when missing" \
+        '[[ -f "$REPO_ROOT/ia/npu-assistant/pyproject.toml" ]] ||' "$guard"
+}
+
 tests=("$@")
 if [[ ${#tests[@]} -eq 0 ]]; then
     mapfile -t tests < <(declare -F | awk '$3 ~ /^test_/ {print $3}')

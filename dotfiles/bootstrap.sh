@@ -149,20 +149,16 @@ fi
 
 # ── 4b. NPU (Intel AI Boost — Lunar Lake / Core Ultra 2xxV and newer) ─────────
 # Independent of --no-gpu: this isn't a GPU, and a real NPU can be present
-# even on a run that opts out of GPU driver install. Intel only ships
-# official .deb releases (no native Arch build) — the AUR package repackages
-# those same .deb payloads (driver-compiler, firmware, level-zero-npu) and
-# adds its own udev rule granting the `render` group access to /dev/accel*
-# (the .deb releases don't ship one at all — confirmed by inspecting
-# v1.35.0's payload directly). Checked the actual PKGBUILD, not just AUR
-# comments: no udev permission bug in the current package — that turned out
-# to be about an older version. Real remaining gap: the AUR package trails
-# upstream (pinned ~3 months behind latest at last check). Non-fatal — a
-# missing/broken NPU driver shouldn't abort the rest of the bootstrap.
+# even on a run that opts out of GPU driver install. The driver and its
+# compiler come from Arch extra (intel-npu-driver, intel-npu-compiler): the
+# npu-assistant runs on them (its story 03). The AUR repackage of Intel's .deb
+# releases (intel-npu-driver-bin) trailed upstream by months, and its old
+# versions never ran this NPU. Non-fatal — a missing/broken NPU driver
+# shouldn't abort the rest of the bootstrap.
 sudo pacman -S --needed --noconfirm pciutils
 if lspci | grep -qi "Processing accelerators.*NPU"; then
     step "NPU: Intel AI Boost driver"
-    yay -S --needed --noconfirm intel-npu-driver-bin || true
+    sudo pacman -S --needed --noconfirm intel-npu-driver intel-npu-compiler || true
     # The udev rule grants the `render` group access to /dev/accel* — same
     # group Intel's GPU driver package creates for /dev/dri/renderD*, but it
     # ships with zero members. Without this, userspace can't touch the NPU
@@ -608,6 +604,22 @@ else
     sudo rm -f /etc/sudoers.d/bench-compact-memory.bootstrap-new
     echo "  ⚠ bench-compact-memory sudoers rule did not parse; not installed"
 fi
+
+step "AI tools: npu-assistant (the notch's assistant on the NPU)"
+# Its environment comes from the repo's lock; the model is checked against a
+# pinned sha256 (external disk copy, else Hugging Face + conversion). A failed
+# provisioning only warns: it prints the command to retry. The unit is enabled,
+# never started here: it loads the NPU and starts at the next login.
+# Only when missing: on a rerun the checkout may be ahead of the pinned commit.
+[[ -f "$REPO_ROOT/ia/npu-assistant/pyproject.toml" ]] ||
+    git -C "$REPO_ROOT" submodule update --init -- ia/npu-assistant
+uv sync --project "$REPO_ROOT/ia/npu-assistant" --frozen --no-dev
+mkdir -p "$HOME/.local/bin" "$HOME/.config/systemd/user"
+ln -sfn "$REPO_ROOT/ia/npu-assistant"/.venv/bin/npu-assistant "$HOME/.local/bin/npu-assistant"
+PATH="$HOME/.local/bin:$PATH" npu-assistant provision || echo "  ⚠ npu-assistant model not provisioned; see the message above"
+ln -sfn "$REPO_ROOT/ia/npu-assistant"/systemd/npu-assistant.service "$HOME/.config/systemd/user/npu-assistant.service"
+systemctl --user daemon-reload
+systemctl --user enable npu-assistant.service
 
 step "AI tools: herdr (terminal workspace manager for coding agents)"
 yay -S --needed --noconfirm herdr-bin
