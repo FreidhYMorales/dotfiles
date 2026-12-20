@@ -610,7 +610,9 @@ step "AI tools: npu-assistant (the notch's assistant on the NPU)"
 # pinned sha256 (external disk copy, else Hugging Face + conversion). A failed
 # provisioning only warns: it prints the command to retry. The unit is enabled,
 # never started here: it loads the NPU and starts at the next login.
-git -C "$REPO_ROOT" submodule update --init -- ia/npu-assistant
+# Only when missing: on a rerun the checkout may be ahead of the pinned commit.
+[[ -f "$REPO_ROOT/ia/npu-assistant/pyproject.toml" ]] ||
+    git -C "$REPO_ROOT" submodule update --init -- ia/npu-assistant
 uv sync --project "$REPO_ROOT/ia/npu-assistant" --frozen --no-dev
 mkdir -p "$HOME/.local/bin" "$HOME/.config/systemd/user"
 ln -sfn "$REPO_ROOT/ia/npu-assistant"/.venv/bin/npu-assistant "$HOME/.local/bin/npu-assistant"
