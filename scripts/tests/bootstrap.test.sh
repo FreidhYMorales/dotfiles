@@ -823,6 +823,34 @@ test_npu_driver_from_extra() {
         "$(runs 'yay -S .*intel-npu-driver')"
 }
 
+test_npu_assistant_comes_back() {
+    # npu-assistant story 03: a reinstall brings the assistant back with no
+    # manual step, and a failed model download never aborts the bootstrap.
+    local a='"\$REPO_ROOT/ia/npu-assistant"'
+    assert_eq "bootstrap checks out the npu-assistant submodule" yes \
+        "$(runs "submodule update --init -- ia/npu-assistant$")"
+    assert_eq "bootstrap builds the assistant's environment from its lock, without dev tools" yes \
+        "$(runs "uv sync --project $a --frozen --no-dev")"
+    assert_eq "bootstrap links ~/.local/bin/npu-assistant to that environment" yes \
+        "$(runs "ln -sfn $a/.venv/bin/npu-assistant \"\\\$HOME/.local/bin/npu-assistant\"")"
+    assert_eq "a failed provisioning does not abort the bootstrap" yes \
+        "$(runs 'npu-assistant provision \|\|')"
+    assert_eq "bootstrap links the user unit" yes \
+        "$(runs "ln -sfn $a/systemd/npu-assistant.service \"\\\$HOME/.config/systemd/user/npu-assistant.service\"")"
+    assert_eq "bootstrap enables the unit" yes "$(runs '^systemctl --user enable npu-assistant\.service$')"
+    assert_eq "bootstrap never starts or restarts the assistant" no \
+        "$(runs 'systemctl --user (start|restart|enable --now) npu-assistant')"
+    assert_eq "bootstrap never touches the assistant's settings or history" no \
+        "$(runs 'npu-assistant/(settings\.toml|history\.db)')"
+    local uv_line sync_line driver_line provision_line
+    uv_line=$(rg -n 'yay -S --needed --noconfirm uv$' "$BOOTSTRAP" | head -1 | cut -d: -f1)
+    driver_line=$(rg -n 'intel-npu-driver intel-npu-compiler' "$BOOTSTRAP" | head -1 | cut -d: -f1)
+    sync_line=$(rg -n -F 'uv sync --project' "$BOOTSTRAP" | head -1 | cut -d: -f1)
+    provision_line=$(rg -n -F 'npu-assistant provision ||' "$BOOTSTRAP" | head -1 | cut -d: -f1)
+    assert_eq "the assistant is set up after uv and the NPU driver are installed" yes \
+        "$([[ -n $sync_line && $sync_line -gt ${uv_line:-999999} && $sync_line -gt ${driver_line:-999999} && ${provision_line:-0} -gt $sync_line ]] && echo yes || echo "no (uv ${uv_line:-none}, driver ${driver_line:-none}, sync ${sync_line:-none}, provision ${provision_line:-none})")"
+}
+
 tests=("$@")
 if [[ ${#tests[@]} -eq 0 ]]; then
     mapfile -t tests < <(declare -F | awk '$3 ~ /^test_/ {print $3}')
