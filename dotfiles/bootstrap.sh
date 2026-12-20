@@ -605,6 +605,20 @@ else
     echo "  ⚠ bench-compact-memory sudoers rule did not parse; not installed"
 fi
 
+step "AI tools: npu-assistant (the notch's assistant on the NPU)"
+# Its environment comes from the repo's lock; the model is checked against a
+# pinned sha256 (external disk copy, else Hugging Face + conversion). A failed
+# provisioning only warns: it prints the command to retry. The unit is enabled,
+# never started here: it loads the NPU and starts at the next login.
+git -C "$REPO_ROOT" submodule update --init -- ia/npu-assistant
+uv sync --project "$REPO_ROOT/ia/npu-assistant" --frozen --no-dev
+mkdir -p "$HOME/.local/bin" "$HOME/.config/systemd/user"
+ln -sfn "$REPO_ROOT/ia/npu-assistant"/.venv/bin/npu-assistant "$HOME/.local/bin/npu-assistant"
+PATH="$HOME/.local/bin:$PATH" npu-assistant provision || echo "  ⚠ npu-assistant model not provisioned; see the message above"
+ln -sfn "$REPO_ROOT/ia/npu-assistant"/systemd/npu-assistant.service "$HOME/.config/systemd/user/npu-assistant.service"
+systemctl --user daemon-reload
+systemctl --user enable npu-assistant.service
+
 step "AI tools: herdr (terminal workspace manager for coding agents)"
 yay -S --needed --noconfirm herdr-bin
 
