@@ -582,12 +582,15 @@ command -v agy &>/dev/null || curl -fsSL https://antigravity.google/cli/install.
 step "AI tools: Ollama"
 sudo pacman -S --needed --noconfirm ollama ollama-vulkan
 # Service tweaks from the repo (download.conf: one transfer stream per pull;
-# igpu.conf: OLLAMA_IGPU_ENABLE=1, else Ollama drops the Arc iGPU and runs on CPU).
+# igpu.conf: OLLAMA_IGPU_ENABLE=1, else Ollama drops the Arc iGPU and runs on CPU;
+# bench.conf: the settings the bench measured qwen3.6 with).
 # Models stay in the packaged default, /var/lib/ollama (see post-install.md).
+# Started now: the npu-assistant step imports qwen3.6, and `ollama create` needs
+# the server. On a rerun a running server keeps its settings until it restarts.
 sudo mkdir -p /etc/systemd/system/ollama.service.d
 sudo cp "$REPO_ROOT"/system/systemd/ollama.service.d/*.conf /etc/systemd/system/ollama.service.d
 sudo systemctl daemon-reload
-sudo systemctl enable ollama
+sudo systemctl enable --now ollama
 
 step "AI tools: benchmark memory helper (local-models-npu)"
 # The local-models benchmark starts each engine on compacted memory: a model
@@ -617,6 +620,8 @@ uv sync --project "$REPO_ROOT/ia/npu-assistant" --frozen --no-dev
 mkdir -p "$HOME/.local/bin" "$HOME/.config/systemd/user"
 ln -sfn "$REPO_ROOT/ia/npu-assistant"/.venv/bin/npu-assistant "$HOME/.local/bin/npu-assistant"
 PATH="$HOME/.local/bin:$PATH" npu-assistant provision || echo "  ⚠ npu-assistant model not provisioned; see the message above"
+# qwen3.6 for the system Ollama, from the pinned GGUF (external disk, else Hugging Face).
+PATH="$HOME/.local/bin:$PATH" npu-assistant provision-qwen || echo "  ⚠ qwen3.6 not provisioned; see the message above"
 ln -sfn "$REPO_ROOT/ia/npu-assistant"/systemd/npu-assistant.service "$HOME/.config/systemd/user/npu-assistant.service"
 systemctl --user daemon-reload
 systemctl --user enable npu-assistant.service
