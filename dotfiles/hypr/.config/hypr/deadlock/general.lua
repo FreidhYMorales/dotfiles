@@ -38,3 +38,12 @@ config({
 		key_press_enables_dpms = true,
 	},
 })
+
+-- Disable automatic HDR switching (default since 0.57). Chromium on native
+-- Wayland requests HDR in fullscreen, which triggers a modeset that drops the
+-- screen to black and kicks the window out of fullscreen.
+config({
+	render = {
+		cm_auto_hdr = 0,
+	},
+})
