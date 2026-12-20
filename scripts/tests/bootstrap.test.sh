@@ -813,6 +813,16 @@ test_ai_dotfiles_submodule_before_deploy() {
         "$([[ -n $init_line && -n $deploy_line && $init_line -lt $deploy_line ]] && echo yes || echo "no (init ${init_line:-none}, deploy ${deploy_line:-none})")"
 }
 
+test_npu_driver_from_extra() {
+    # npu-assistant story 03: the NPU runs on extra's driver and compiler; the
+    # AUR repackage trails upstream and its old versions never ran this NPU.
+    assert_eq "bootstrap installs intel-npu-driver from extra" yes "$(installs intel-npu-driver)"
+    assert_eq "bootstrap installs intel-npu-compiler from extra" yes "$(installs intel-npu-compiler)"
+    assert_eq "bootstrap does not install intel-npu-driver-bin" no "$(installs intel-npu-driver-bin)"
+    assert_eq "bootstrap installs the NPU driver with pacman, not yay" no \
+        "$(runs 'yay -S .*intel-npu-driver')"
+}
+
 tests=("$@")
 if [[ ${#tests[@]} -eq 0 ]]; then
     mapfile -t tests < <(declare -F | awk '$3 ~ /^test_/ {print $3}')
