@@ -180,7 +180,7 @@ This regenerates all CSS files, reloads Kitty/btop/Hyprland, syncs SDDM, and upd
 
 ## 9. Ollama — local models
 
-Bootstrap installs Ollama, copies the repo's service drop-ins (`system/systemd/ollama.service.d/`) and enables `ollama.service`. It does not pull models (tens of GB); pull them by hand once the network is up.
+Bootstrap installs Ollama, copies the repo's service drop-ins (`system/systemd/ollama.service.d/`, including `bench.conf` with the bench settings), enables and starts `ollama.service`, and imports qwen3.6 with `npu-assistant provision-qwen` (external disk GGUF, else a pinned Hugging Face download; see the npu-assistant README). It does not pull other models (tens of GB); pull them by hand once the network is up.
 
 Models live in the packaged default, `/var/lib/ollama` (owned by the `ollama` user, on `/`). The unit sets `OLLAMA_MODELS` there and `ProtectHome=yes`, so a path under `/home` would need its own drop-in. Space used today: about 29G (`sudo du -sh /var/lib/ollama`).
 
