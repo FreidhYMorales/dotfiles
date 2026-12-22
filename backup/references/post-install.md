@@ -204,3 +204,19 @@ Measured on this ThinkPad (Core Ultra 200V, Arc 140V, 32 GB), on battery, `balan
 | CPU only | 11.3 tok/s | 12.1 W |
 
 The iGPU is about twice as fast and draws less, so each token costs roughly a third of the energy (0.4 J against 1.1 J). It stays the default; to compare by hand, pass `"options": {"num_gpu": 0}` to `/api/generate` for a CPU-only run.
+
+## 10. Game detection (GameMode)
+
+The assistant asks before answering while a game runs (npu-assistant story 37). It knows a game is running when GameMode has a client or a known game window is open (Steam games, Minecraft, Terraria and the Plants vs. Zombies port, by window class).
+
+Bootstrap installs `gamemode`; its daemon starts on demand over D-Bus, so there is nothing to enable. Steam games need nothing more. One manual step for Minecraft:
+
+- Prism Launcher → Settings → Minecraft → Settings → Performance: tick **Enable Feral GameMode** (Prism 12). Prism then asks GameMode to start each time an instance launches, so the assistant asks first even for a modpack whose window class it does not know.
+
+Check: with a Minecraft instance running,
+
+```bash
+busctl --user get-property com.feralinteractive.GameMode /com/feralinteractive/GameMode com.feralinteractive.GameMode ClientCount
+```
+
+prints `i 1` (`i 0` with no game).

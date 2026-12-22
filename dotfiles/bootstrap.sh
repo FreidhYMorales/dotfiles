@@ -247,7 +247,7 @@ yay -S --needed --noconfirm matugen
 # ── 16. Apps ─────────────────────────────────────────────────────────────────
 step "Apps"
 yay -S --needed --noconfirm vesktop zen-browser-bin chromium obsidian nordzy-cursors nordzy-hyprcursors nwg-displays epic-games-launcher-bin
-sudo pacman -S --needed --noconfirm mpv cava gimp yt-dlp swayimg zathura zathura-pdf-poppler libreoffice-fresh coin-or-mp gnome-keyring libsecret steam prismlauncher cups cups-pk-helper system-config-printer
+sudo pacman -S --needed --noconfirm mpv cava gimp yt-dlp swayimg zathura zathura-pdf-poppler libreoffice-fresh coin-or-mp gnome-keyring libsecret steam prismlauncher gamemode cups cups-pk-helper system-config-printer
 
 # ── 17. Quickshell ────────────────────────────────────────────────────────────
 step "Quickshell"
