@@ -207,11 +207,11 @@ The iGPU is about twice as fast and draws less, so each token costs roughly a th
 
 ## 10. Game detection (GameMode)
 
-The assistant asks before answering while a game runs (npu-assistant story 37). It knows a game is running when GameMode has a client or a known game window is open (Steam games, Minecraft, Terraria and a few others by window class).
+The assistant asks before answering while a game runs (npu-assistant story 37). It knows a game is running when GameMode has a client or a known game window is open (Steam games, Minecraft, Terraria and the Plants vs. Zombies port, by window class).
 
 Bootstrap installs `gamemode`; its daemon starts on demand over D-Bus, so there is nothing to enable. Steam games need nothing more. One manual step for Minecraft:
 
-- Prism Launcher → Settings: tick **Enable Feral GameMode** (Prism 12). Prism then asks GameMode to start each time an instance launches, so the assistant asks first even for a modpack whose window class it does not know.
+- Prism Launcher → Settings → Minecraft → Settings → Performance: tick **Enable Feral GameMode** (Prism 12). Prism then asks GameMode to start each time an instance launches, so the assistant asks first even for a modpack whose window class it does not know.
 
 Check: with a Minecraft instance running,
 
